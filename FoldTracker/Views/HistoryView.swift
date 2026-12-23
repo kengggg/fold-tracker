@@ -59,18 +59,19 @@ struct HistoryView: View {
 
 private struct HistoryRow: View {
     let event: FoldEvent
+    @ScaledMetric private var iconWidth: CGFloat = 28
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: event.type.symbolName)
                 .foregroundStyle(event.type.tint)
-                .frame(width: 28)
+                .frame(width: iconWidth)
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.type.title)
                     .font(.body.weight(.medium))
                 Text(Formatters.time.string(from: event.timestamp))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.supportingText)
             }
             Spacer()
         }

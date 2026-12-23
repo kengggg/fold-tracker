@@ -54,7 +54,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Formatters.day.string(from: .now))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.supportingText)
             Text("Today’s fold activity")
                 .font(.title2.weight(.semibold))
         }
@@ -62,10 +62,15 @@ struct TodayView: View {
     }
 
     private var countGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            ForEach(FoldEventType.allCases) { type in
-                CountCard(type: type, count: today.count(for: type), goal: goals.limit(for: type))
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { countCards }
+            VStack(spacing: 12) { countCards }
+        }
+    }
+
+    private var countCards: some View {
+        ForEach(FoldEventType.allCases) { type in
+            CountCard(type: type, count: today.count(for: type), goal: goals.limit(for: type))
         }
     }
 
@@ -89,8 +94,8 @@ struct TodayView: View {
                 }
             }
             Text("Shortcuts automations call Log Hinge Open, Log Hinge Close, and Log Unlock. These buttons write the same events.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Color.supportingText)
         }
         .padding()
         .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -105,7 +110,7 @@ struct TodayView: View {
                         .font(.headline)
                     Text("Opened at \(Formatters.time.string(from: session.openedAt)) · \(Formatters.duration(session.duration(now: context.date)))")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.supportingText)
                 }
                 Spacer()
             }
@@ -148,11 +153,11 @@ private struct CountCard: View {
                 .font(.title.weight(.bold))
                 .monospacedDigit()
             Text(type.shortTitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.supportingText)
             Text("Goal \(goal)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(.footnote)
+                .foregroundStyle(Color.supportingText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -169,14 +174,23 @@ private struct GoalRow: View {
     let goal: Int
 
     var body: some View {
+        let title = Label(type.title, systemImage: type.symbolName)
+            .foregroundStyle(type.tint)
+        let progress = Text("\(count)/\(goal)")
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(Color.supportingText)
+
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(type.title, systemImage: type.symbolName)
-                    .foregroundStyle(type.tint)
-                Spacer()
-                Text("\(count)/\(goal)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    title
+                    Spacer()
+                    progress
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    progress
+                }
             }
             ProgressView(value: min(Double(count) / Double(max(goal, 1)), 1))
                 .tint(count >= goal ? .orange : type.tint)

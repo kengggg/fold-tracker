@@ -97,8 +97,8 @@ struct SettingsView: View {
             .accessibilityIdentifier("request-notifications")
 
             Text(notificationStatus)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Color.supportingText)
         }
     }
 

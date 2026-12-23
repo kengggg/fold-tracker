@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct ChartsView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
     @Query(sort: \FoldEvent.timestamp, order: .forward) private var events: [FoldEvent]
     @State private var rangeDays = 14
 
@@ -51,6 +52,32 @@ struct ChartsView: View {
         }
     }
 
+    private var gridLine: some AxisMark {
+        AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
+            .foregroundStyle(Color.primary.opacity(contrast == .increased ? 0.45 : 0.25))
+    }
+
+    private var automaticAxis: some AxisContent {
+        AxisMarks {
+            gridLine
+            AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 8))
+                .font(.footnote)
+                .foregroundStyle(Color.supportingText)
+        }
+    }
+
+    private var legendItems: some View {
+        ForEach(FoldEventType.allCases) { type in
+            Label {
+                Text(type.title)
+            } icon: {
+                Image(systemName: "circle.fill")
+                    .foregroundStyle(type.tint)
+                    .imageScale(.small)
+            }
+        }
+    }
+
     private var dailyChart: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Daily totals")
@@ -72,13 +99,27 @@ struct ChartsView: View {
                 FoldEventType.deviceUnlock.title: FoldEventType.deviceUnlock.tint
             ])
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: rangeDays > 14 ? 5 : 2)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisMarks(values: .stride(by: .day, count: rangeDays > 14 ? 5 : 2)) {
+                    gridLine
+                    AxisValueLabel(
+                        format: .dateTime.month(.abbreviated).day(),
+                        collisionResolution: .greedy(minimumSpacing: 8)
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(Color.supportingText)
                 }
             }
-            .frame(height: 240)
+            .chartYAxis { automaticAxis }
+            .chartLegend(.hidden)
+            .chartPlotStyle { plot in plot.frame(height: 200) }
             .accessibilityIdentifier("chart-daily-totals")
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { legendItems }
+                VStack(alignment: .leading, spacing: 8) { legendItems }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.supportingText)
         }
         .padding()
         .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -89,8 +130,8 @@ struct ChartsView: View {
             Text("Open durations")
                 .font(.headline)
             Text("Each bar is a paired hinge open and the next hinge close.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Color.supportingText)
             if durationPoints.isEmpty {
                 ContentUnavailableView(
                     "No open sessions",
@@ -106,8 +147,14 @@ struct ChartsView: View {
                     )
                     .foregroundStyle(point.isOpen ? Color.orange : FoldEventType.hingeOpen.tint)
                 }
-                .chartYAxisLabel("Minutes")
-                .frame(height: 240)
+                .chartXAxis { automaticAxis }
+                .chartYAxis { automaticAxis }
+                .chartYAxisLabel {
+                    Text("Minutes")
+                        .font(.footnote)
+                        .foregroundStyle(Color.supportingText)
+                }
+                .chartPlotStyle { plot in plot.frame(height: 200) }
                 .accessibilityIdentifier("chart-open-durations")
             }
         }
