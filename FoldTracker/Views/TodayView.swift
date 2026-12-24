@@ -4,7 +4,6 @@ import SwiftUI
 struct TodayView: View {
     @Binding var showLogControls: Bool
     @State private var scrollPosition = ScrollPosition(idType: String.self)
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \FoldEvent.timestamp, order: .reverse) private var events: [FoldEvent]
     @State private var goals = DailyGoalsStore.load()
@@ -84,27 +83,12 @@ struct TodayView: View {
     }
 
     private var logButtons: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
-
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("Log now")
                 .font(.headline)
-            layout {
-                ForEach(FoldEventType.allCases) { type in
-                    Button {
-                        log(type)
-                    } label: {
-                        Label(type.shortTitle, systemImage: type.symbolName)
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(type.tint)
-                    .accessibilityIdentifier("log-\(type.rawValue)")
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { logActions }
+                VStack(spacing: 10) { logActions }
             }
             Text("Shortcuts automations call Log Hinge Open, Log Hinge Close, and Log Unlock. These buttons write the same events.")
                 .font(.subheadline)
@@ -112,6 +96,22 @@ struct TodayView: View {
         }
         .padding()
         .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var logActions: some View {
+        ForEach(FoldEventType.allCases) { type in
+            Button {
+                log(type)
+            } label: {
+                Label(type.shortTitle, systemImage: type.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(type.tint)
+            .accessibilityIdentifier("log-\(type.rawValue)")
+        }
     }
 
     private func openBanner(_ session: OpenSession) -> some View {
@@ -161,7 +161,9 @@ private struct CountCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: type.symbolName)
+                .font(.headline)
                 .foregroundStyle(type.tint)
+                .accessibilityHidden(true)
             Text("\(count)")
                 .font(.title.weight(.bold))
                 .monospacedDigit()
@@ -182,13 +184,21 @@ private struct CountCard: View {
 }
 
 private struct GoalRow: View {
+    @ScaledMetric private var iconWidth: CGFloat = 24
     let type: FoldEventType
     let count: Int
     let goal: Int
 
     var body: some View {
-        let title = Label(type.title, systemImage: type.symbolName)
-            .foregroundStyle(type.tint)
+        let title = HStack(spacing: 8) {
+            Image(systemName: type.symbolName)
+                .fontWeight(.semibold)
+                .foregroundStyle(type.tint)
+                .frame(width: iconWidth)
+                .accessibilityHidden(true)
+            Text(type.title)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         let progress = Text("\(count)/\(goal)")
             .font(.subheadline.monospacedDigit())
             .foregroundStyle(Color.supportingText)

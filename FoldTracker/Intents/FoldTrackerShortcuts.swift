@@ -1,6 +1,7 @@
 import AppIntents
 
 struct FoldTrackerShortcuts: AppShortcutsProvider {
+    // AppShortcut requires literal names. Keep these in sync with FoldEventType.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: LogHingeOpen(),
@@ -9,7 +10,7 @@ struct FoldTrackerShortcuts: AppShortcutsProvider {
                 "Record fold open in \(.applicationName)"
             ],
             shortTitle: "Log Hinge Open",
-            systemImageName: "laptopcomputer.and.iphone"
+            systemImageName: "iphone.duo.open.landscape"
         )
         AppShortcut(
             intent: LogHingeClose(),
@@ -18,7 +19,7 @@ struct FoldTrackerShortcuts: AppShortcutsProvider {
                 "Record fold close in \(.applicationName)"
             ],
             shortTitle: "Log Hinge Close",
-            systemImageName: "iphone"
+            systemImageName: "iphone.duo"
         )
         AppShortcut(
             intent: LogUnlock(),

@@ -32,9 +32,10 @@ struct ChartsView: View {
     private var legendItems: some View {
         ForEach(FoldEventType.allCases) { type in
             HStack(spacing: 5) {
-                Image(systemName: "circle.fill")
+                Image(systemName: type.symbolName)
+                    .fontWeight(.semibold)
                     .foregroundStyle(type.tint)
-                    .imageScale(.small)
+                    .accessibilityHidden(true)
                 Text(type.title)
             }
         }

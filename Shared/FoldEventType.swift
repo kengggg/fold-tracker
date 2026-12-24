@@ -25,9 +25,16 @@ enum FoldEventType: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     var symbolName: String {
+        if #available(iOS 27.2, *) {
+            return symbolName(supportsDuo: true)
+        }
+        return symbolName(supportsDuo: false)
+    }
+
+    func symbolName(supportsDuo: Bool) -> String {
         switch self {
-        case .hingeOpen: "laptopcomputer.and.iphone"
-        case .hingeClose: "iphone"
+        case .hingeOpen: supportsDuo ? "iphone.duo.open.landscape" : "rectangle.split.2x1"
+        case .hingeClose: supportsDuo ? "iphone.duo" : "iphone"
         case .deviceUnlock: "lock.open.fill"
         }
     }

@@ -46,6 +46,7 @@
 		C150872769B5EF44B092472D /* GoalNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30348DEB2F3F2DC123EE3C9 /* GoalNotifier.swift */; };
 		CD64BA0871871277D3562202 /* EventExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F169B0BEB501E9D9574CBF5 /* EventExportTests.swift */; };
 		CDDF0C8D47B7A337E57A7797 /* EventStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA9A0525C2CD4DE7E48B5AD0 /* EventStore.swift */; };
+		D238F6639003EC10C23395A4 /* FoldEventTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36F38C4D72DA47A5991F6938 /* FoldEventTypeTests.swift */; };
 		D23D56E8B7D8F968F7382C5D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2836501397A7883FAF606FCF /* SwiftUI.framework */; };
 		DDA21840C7F586C629223C81 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1BC840D6EA34B0B93E9B1E /* Persistence.swift */; };
 		DEF3FA8B9A5AF4CC8FB772FC /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4377A952752A6CC9D3CA1678 /* HistoryView.swift */; };
@@ -95,6 +96,7 @@
 		167B8DEC75925B452A906FC6 /* EventAnalyticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventAnalyticsTests.swift; sourceTree = "<group>"; };
 		2836501397A7883FAF606FCF /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		2F169B0BEB501E9D9574CBF5 /* EventExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventExportTests.swift; sourceTree = "<group>"; };
+		36F38C4D72DA47A5991F6938 /* FoldEventTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldEventTypeTests.swift; sourceTree = "<group>"; };
 		41F24A2E975428E3DA3B954B /* SwiftData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftData.framework; path = System/Library/Frameworks/SwiftData.framework; sourceTree = SDKROOT; };
 		42C66F107EEDE134677C7D30 /* FoldTracker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FoldTracker.entitlements; sourceTree = "<group>"; };
 		4377A952752A6CC9D3CA1678 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
@@ -175,6 +177,7 @@
 				B4667DD30821CD32B6CE714F /* DailyGoalsTests.swift */,
 				167B8DEC75925B452A906FC6 /* EventAnalyticsTests.swift */,
 				2F169B0BEB501E9D9574CBF5 /* EventExportTests.swift */,
+				36F38C4D72DA47A5991F6938 /* FoldEventTypeTests.swift */,
 			);
 			path = FoldTrackerTests;
 			sourceTree = "<group>";
@@ -479,6 +482,7 @@
 				7F9D3DCBBB338F345FEE6BDA /* DailyGoalsTests.swift in Sources */,
 				6F69416B35367A3B5DDD9EF3 /* EventAnalyticsTests.swift in Sources */,
 				CD64BA0871871277D3562202 /* EventExportTests.swift in Sources */,
+				D238F6639003EC10C23395A4 /* FoldEventTypeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

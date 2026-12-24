@@ -197,7 +197,9 @@ private struct HistoryRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: event.type.symbolName)
+                .fontWeight(.semibold)
                 .foregroundStyle(event.type.tint)
+                .accessibilityHidden(true)
                 .frame(width: iconWidth)
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.type.title)

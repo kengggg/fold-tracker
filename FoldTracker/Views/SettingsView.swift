@@ -328,7 +328,6 @@ struct GoalAlertPermission {
 }
 
 private struct GoalStepper: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 22
     @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 36
     let type: FoldEventType
@@ -348,15 +347,9 @@ private struct GoalStepper: View {
         }
     }
 
-    @ViewBuilder private var title: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                Text(type.title)
-            } else {
-                Label(type.title, systemImage: type.symbolName)
-            }
-        }
-        .accessibilityHidden(true)
+    private var title: some View {
+        Label(type.title, systemImage: type.symbolName)
+            .accessibilityHidden(true)
     }
 
     private var controls: some View {
