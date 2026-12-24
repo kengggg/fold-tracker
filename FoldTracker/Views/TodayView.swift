@@ -2,6 +2,9 @@ import SwiftData
 import SwiftUI
 
 struct TodayView: View {
+    @Binding var showLogControls: Bool
+    @State private var scrollPosition = ScrollPosition(idType: String.self)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \FoldEvent.timestamp, order: .reverse) private var events: [FoldEvent]
     @State private var goals = DailyGoalsStore.load()
@@ -25,17 +28,23 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     countGrid
-                    logButtons
+                    logButtons.id("log-now")
                     if let session = currentSession {
                         openBanner(session)
                     }
                     goalProgress
                 }
+                .scrollTargetLayout()
                 .padding()
             }
+            .scrollPosition($scrollPosition)
             .background(Color(.systemGroupedBackground))
             .navigationTitle("FoldTracker")
             .onAppear {
+                if showLogControls {
+                    scrollPosition.scrollTo(id: "log-now", anchor: .top)
+                    showLogControls = false
+                }
                 goals = DailyGoalsStore.load()
                 WidgetSnapshotStore.refresh(from: records)
             }
@@ -75,10 +84,14 @@ struct TodayView: View {
     }
 
     private var logButtons: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+
+        return VStack(alignment: .leading, spacing: 10) {
             Text("Log now")
                 .font(.headline)
-            HStack(spacing: 10) {
+            layout {
                 ForEach(FoldEventType.allCases) { type in
                     Button {
                         log(type)

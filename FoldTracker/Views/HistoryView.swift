@@ -3,6 +3,30 @@ import SwiftUI
 
 struct HistoryView: View {
     @Query(sort: \FoldEvent.timestamp, order: .reverse) private var events: [FoldEvent]
+    let showToday: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if events.isEmpty {
+                    HistoryMessage(
+                        title: "No events yet",
+                        guidance: "In Today, tap Open, Close, or Unlock.",
+                        systemImage: "tray",
+                        showToday: showToday
+                    )
+                } else {
+                    HistoryList(events: events)
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("History")
+        }
+    }
+}
+
+private struct HistoryList: View {
+    let events: [FoldEvent]
     @State private var filter: FoldEventType?
 
     private var filtered: [FoldEvent] {
@@ -19,31 +43,28 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                filterBar
+        let days = grouped
+        VStack(spacing: 0) {
+            filterBar
 
-                if events.isEmpty {
-                    ContentUnavailableView(
-                        "No events yet",
-                        systemImage: "tray",
-                        description: Text("Log a hinge open, hinge close, or unlock to start the history.")
-                    )
-                } else {
-                    List {
-                        ForEach(grouped, id: \.day) { group in
-                            Section(Formatters.day.string(from: group.day)) {
-                                ForEach(group.events, id: \.id) { event in
-                                    HistoryRow(event: event)
-                                }
+            if days.isEmpty {
+                HistoryMessage(
+                    title: "No matches",
+                    guidance: "Change the filter or tap Show all.",
+                    systemImage: "line.3.horizontal.decrease"
+                )
+            } else {
+                List {
+                    ForEach(days, id: \.day) { group in
+                        Section(Formatters.day.string(from: group.day)) {
+                            ForEach(group.events, id: \.id) { event in
+                                HistoryRow(event: event)
                             }
                         }
                     }
-                    .id(filter)
                 }
+                .id(filter)
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("History")
         }
     }
 
@@ -119,6 +140,53 @@ struct HistoryView: View {
             .accessibilityHint("Clears the event filter.")
             .accessibilityIdentifier("history-clear-filter")
         }
+    }
+}
+
+private struct HistoryMessage: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: LocalizedStringKey
+    let guidance: LocalizedStringKey
+    let systemImage: String
+    var showToday: (() -> Void)? = nil
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content.fixedSize(horizontal: false, vertical: true)
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: systemImage)
+                    .font(.largeTitle)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text(guidance)
+                .font(.body)
+                .foregroundStyle(Color.primary)
+            if let showToday {
+                Button(action: showToday) {
+                    Text("Go to Today")
+                        .font(.headline)
+                        .foregroundStyle(Color(.systemBackground))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityHint("Shows the controls for logging an event.")
+                .accessibilityIdentifier("history-go-to-today")
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(20)
+        .frame(maxWidth: .infinity)
     }
 }
 

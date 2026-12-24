@@ -9,18 +9,28 @@ extension Color {
 }
 
 struct RootView: View {
+    private enum AppTab: Hashable {
+        case today, history, charts, settings
+    }
+
+    @State private var selection: AppTab = .today
+    @State private var showLogControls = false
+
     var body: some View {
-        TabView {
-            Tab("Today", systemImage: "sun.max.fill") {
-                TodayView()
+        TabView(selection: $selection) {
+            Tab("Today", systemImage: "sun.max.fill", value: AppTab.today) {
+                TodayView(showLogControls: $showLogControls)
             }
-            Tab("History", systemImage: "list.bullet.rectangle") {
-                HistoryView()
+            Tab("History", systemImage: "list.bullet.rectangle", value: AppTab.history) {
+                HistoryView {
+                    showLogControls = true
+                    selection = .today
+                }
             }
-            Tab("Charts", systemImage: "chart.bar.xaxis") {
+            Tab("Charts", systemImage: "chart.bar.xaxis", value: AppTab.charts) {
                 ChartsView()
             }
-            Tab("Settings", systemImage: "gearshape.fill") {
+            Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) {
                 SettingsView()
             }
         }
