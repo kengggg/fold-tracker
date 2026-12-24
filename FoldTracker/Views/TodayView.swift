@@ -95,7 +95,7 @@ struct TodayView: View {
                 .foregroundStyle(Color.supportingText)
         }
         .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
     }
 
     private var logActions: some View {
@@ -105,11 +105,12 @@ struct TodayView: View {
             } label: {
                 Label(type.shortTitle, systemImage: type.symbolName)
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(.systemBackground))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
             }
             .buttonStyle(.borderedProminent)
-            .tint(type.tint)
+            .tint(type.cardTint)
             .accessibilityIdentifier("log-\(type.rawValue)")
         }
     }
@@ -118,6 +119,7 @@ struct TodayView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack {
                 Image(systemName: "timer")
+                    .foregroundStyle(FoldEventType.hingeOpen.cardTint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Currently open")
                         .font(.headline)
@@ -128,7 +130,7 @@ struct TodayView: View {
                 Spacer()
             }
             .padding()
-            .background(FoldEventType.hingeOpen.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .groupedCard()
         }
     }
 
@@ -141,7 +143,7 @@ struct TodayView: View {
             }
         }
         .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
     }
 
     private func log(_ type: FoldEventType) {
@@ -162,7 +164,7 @@ private struct CountCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: type.symbolName)
                 .font(.headline)
-                .foregroundStyle(type.tint)
+                .foregroundStyle(type.cardTint)
                 .accessibilityHidden(true)
             Text("\(count)")
                 .font(.title.weight(.bold))
@@ -176,7 +178,7 @@ private struct CountCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("count-\(type.rawValue)")
         .accessibilityLabel("\(type.title) \(count)")
@@ -193,7 +195,7 @@ private struct GoalRow: View {
         let title = HStack(spacing: 8) {
             Image(systemName: type.symbolName)
                 .fontWeight(.semibold)
-                .foregroundStyle(type.tint)
+                .foregroundStyle(type.cardTint)
                 .frame(width: iconWidth)
                 .accessibilityHidden(true)
             Text(type.title)
@@ -216,7 +218,7 @@ private struct GoalRow: View {
                 }
             }
             ProgressView(value: min(Double(count) / Double(max(goal, 1)), 1))
-                .tint(count >= goal ? .orange : type.tint)
+                .tint(count >= goal ? .orange : type.cardTint)
         }
     }
 }

@@ -8,6 +8,36 @@ extension Color {
     })
 }
 
+extension FoldEventType {
+    // Move each event hue toward the system label for marks on cards
+    // and for filled buttons with inverse labels.
+    var cardTint: Color {
+        tint.mix(with: Color(.label), by: 0.25)
+    }
+}
+
+extension View {
+    func groupedCard() -> some View {
+        modifier(GroupedCard())
+    }
+}
+
+private struct GroupedCard: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        content
+            .background(Color(.secondarySystemGroupedBackground), in: shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Color(.secondaryLabel), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
 struct RootView: View {
     private enum AppTab: Hashable {
         case today, history, charts, settings

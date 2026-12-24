@@ -34,7 +34,7 @@ struct ChartsView: View {
             HStack(spacing: 5) {
                 Image(systemName: type.symbolName)
                     .fontWeight(.semibold)
-                    .foregroundStyle(type.tint)
+                    .foregroundStyle(type.cardTint)
                     .accessibilityHidden(true)
                 Text(type.title)
             }
@@ -58,7 +58,7 @@ struct ChartsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
     }
 
     @ViewBuilder
@@ -75,7 +75,7 @@ struct ChartsView: View {
                     y: .value("Count", Double(day.count(for: type))),
                     width: width
                 )
-                .foregroundStyle(type.tint)
+                .foregroundStyle(type.cardTint)
                 .accessibilityLabel("\(day.day.formatted(date: .abbreviated, time: .omitted)), \(type.title)")
                 .accessibilityValue("\(day.count(for: type))")
             }
@@ -121,7 +121,7 @@ struct ChartsView: View {
                 ) { index, width in
                     let session = sessions[index]
                     durationMark(index: index, seconds: seconds[index], width: width)
-                        .foregroundStyle(session.isOpen ? Color.orange : FoldEventType.hingeOpen.tint)
+                        .foregroundStyle(session.isOpen ? Color.orange : FoldEventType.hingeOpen.cardTint)
                         .accessibilityLabel("Opened \(session.openedAt.formatted(date: .abbreviated, time: .standard))")
                         .accessibilityValue(Formatters.duration(seconds[index]))
                 }
@@ -130,7 +130,7 @@ struct ChartsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
     }
 
     @ChartContentBuilder
@@ -154,7 +154,7 @@ struct ChartsView: View {
             summaryRow("Longest open", value: data.longest.map(Formatters.duration) ?? "Not available")
         }
         .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .groupedCard()
     }
 
     private func summaryRow(_ label: LocalizedStringKey, value: String) -> some View {
