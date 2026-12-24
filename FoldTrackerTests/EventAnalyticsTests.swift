@@ -53,3 +53,49 @@ struct EventAnalyticsTests {
         #expect(sessions[0].duration() == 30)
     }
 }
+
+struct ChartPageTests {
+    @Test(arguments: [7, 14, 30, 43, 137])
+    func pagesCoverEveryBarOnce(count: Int) {
+        for width: CGFloat in [250, 294, 800] {
+            for spacing: CGFloat in [16, 20] {
+                var remaining = count
+                for offset in 0..<count {
+                    let page = ChartPage(count: count, plotWidth: width, minimumSpacing: spacing, labelWidth: 68, offset: offset)
+                    #expect(page.indices.upperBound == remaining)
+                    let pitch = width / CGFloat(page.indices.count)
+                    #expect(pitch >= spacing)
+                    #expect(pitch - page.barWidth >= 5)
+                    #expect(page.ticks.first == page.indices.first)
+                    #expect(page.ticks.last == page.indices.last)
+                    #expect(page.ticks == Set(page.ticks).sorted())
+                    remaining = page.indices.lowerBound
+                    if remaining == 0 { break }
+                }
+                #expect(remaining == 0)
+            }
+        }
+    }
+
+    @Test func largerLabelsReduceTicksWithoutHidingBars() {
+        let regular = ChartPage(count: 14, plotWidth: 296, minimumSpacing: 20, labelWidth: 68, offset: 0)
+        let large = ChartPage(count: 14, plotWidth: 296, minimumSpacing: 20, labelWidth: 200, offset: 0)
+        #expect(regular.indices == 0..<14)
+        #expect(large.indices == regular.indices)
+        #expect(regular.ticks.count > large.ticks.count)
+        #expect(large.ticks == [0, 13])
+    }
+
+    @Test func nearbySessionsOccupySeparateSlots() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let sessions = EventAnalytics.openSessions(from: [
+            FoldEventRecord(type: .hingeOpen, timestamp: start),
+            FoldEventRecord(type: .hingeClose, timestamp: start.addingTimeInterval(15)),
+            FoldEventRecord(type: .hingeOpen, timestamp: start.addingTimeInterval(16)),
+            FoldEventRecord(type: .hingeClose, timestamp: start.addingTimeInterval(31))
+        ])
+        let page = ChartPage(count: sessions.count, plotWidth: 250, minimumSpacing: 16, labelWidth: 68, offset: 0)
+        #expect(page.indices == 0..<2)
+        #expect(page.ticks == [0, 1])
+    }
+}
