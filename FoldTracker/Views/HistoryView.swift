@@ -20,7 +20,9 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: 0) {
+                filterBar
+
                 if events.isEmpty {
                     ContentUnavailableView(
                         "No events yet",
@@ -37,22 +39,85 @@ struct HistoryView: View {
                             }
                         }
                     }
+                    .id(filter)
                 }
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("History")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("All types") { filter = nil }
-                        ForEach(FoldEventType.allCases) { type in
-                            Button(type.title) { filter = type }
-                        }
-                    } label: {
-                        Label(filter?.shortTitle ?? "Filter", systemImage: "line.3.horizontal.decrease.circle")
-                    }
-                    .accessibilityIdentifier("history-filter")
+        }
+    }
+
+    private var filterBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                Text("Filter")
+                filterMenu
+                Spacer(minLength: 0)
+                showAllButton
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Filter")
+                    Spacer()
+                    showAllButton
+                }
+                filterMenu
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
+    }
+
+    private var filterMenu: some View {
+        let selection = filter?.title ?? "All events"
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return Menu {
+            Picker("Filter events", selection: $filter) {
+                Text("All events").tag(nil as FoldEventType?)
+                ForEach(FoldEventType.allCases) { type in
+                    Text(type.title).tag(type)
                 }
             }
+        } label: {
+            HStack(spacing: 6) {
+                Text(selection)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .imageScale(.small)
+                    .foregroundStyle(.tint)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background(Color(.secondarySystemGroupedBackground), in: shape)
+            .overlay {
+                if filter != nil {
+                    shape.strokeBorder(.tint, lineWidth: 1.5)
+                }
+            }
+        }
+        .accessibilityLabel("Filter events")
+        .accessibilityValue(selection)
+        .accessibilityIdentifier("history-filter")
+    }
+
+    @ViewBuilder
+    private var showAllButton: some View {
+        if filter != nil {
+            Button {
+                filter = nil
+            } label: {
+                Text("Show all")
+                    .fontWeight(.semibold)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Show all events")
+            .accessibilityHint("Clears the event filter.")
+            .accessibilityIdentifier("history-clear-filter")
         }
     }
 }
