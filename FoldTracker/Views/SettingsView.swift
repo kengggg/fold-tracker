@@ -1,13 +1,16 @@
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @Query(sort: \FoldEvent.timestamp, order: .forward) private var events: [FoldEvent]
 
     @State private var goals = DailyGoalsStore.load()
-    @State private var notificationStatus = "Not requested"
+    @State private var permission: GoalAlertPermission?
     @State private var exportDocument: ExportFile?
     @State private var exportError: String?
     @State private var confirmClear = false
@@ -28,7 +31,12 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .onAppear {
                 goals = DailyGoalsStore.load()
-                Task { notificationStatus = await GoalNotifier.authorizationLabel() }
+            }
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                let status = await GoalNotifier.authorizationStatus()
+                guard !Task.isCancelled else { return }
+                permission = GoalAlertPermission(status)
             }
             .fileExporter(
                 isPresented: Binding(
@@ -61,25 +69,24 @@ struct SettingsView: View {
     }
 
     private var goalsSection: some View {
-        Section("Daily goals") {
+        Section {
             ForEach(FoldEventType.allCases) { type in
-                Stepper(value: Binding(
+                GoalStepper(type: type, value: Binding(
                     get: { goals.limit(for: type) },
                     set: { newValue in
                         goals.setLimit(newValue, for: type)
                         persistGoals()
                     }
-                ), in: 1...999) {
-                    Label("\(type.title): \(goals.limit(for: type))", systemImage: type.symbolName)
-                }
-                .accessibilityIdentifier("goal-\(type.rawValue)")
+                ))
             }
+        } header: {
+            Text("Daily goals").foregroundStyle(Color.supportingText)
         }
     }
 
     private var notificationsSection: some View {
-        Section("Notifications") {
-            Toggle("Notify when a daily goal is reached", isOn: Binding(
+        Section {
+            Toggle(isOn: Binding(
                 get: { goals.notificationsEnabled },
                 set: { enabled in
                     goals.notificationsEnabled = enabled
@@ -88,49 +95,105 @@ struct SettingsView: View {
                         Task { await enableNotifications() }
                     }
                 }
-            ))
+            )) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("App preference")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supportingText)
+                    Text("Daily goal alerts")
+                }
+            }
+            .accessibilityLabel("Daily goal alerts in FoldTracker")
             .accessibilityIdentifier("goal-notifications-toggle")
 
-            Button("Request notification permission") {
-                Task { await enableNotifications() }
-            }
-            .accessibilityIdentifier("request-notifications")
+            if let permission {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("iOS permission")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supportingText)
+                    Text(permission.title)
+                        .font(.headline)
+                    Text(permission.guidance(alertsEnabled: goals.notificationsEnabled))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supportingText)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("notification-permission")
 
-            Text(notificationStatus)
-                .font(.subheadline)
-                .foregroundStyle(Color.supportingText)
+                switch permission.action {
+                case .request:
+                    Button("Request permission") {
+                        Task { await enableNotifications() }
+                    }
+                    .accessibilityHint("Asks iOS to allow notifications from FoldTracker.")
+                    .accessibilityIdentifier("request-notifications")
+                case .settings:
+                    Button("Open iOS Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            openURL(url)
+                        }
+                    }
+                    .accessibilityHint("In Settings, choose Apps, FoldTracker, then Notifications.")
+                    .accessibilityIdentifier("open-notification-settings")
+                case nil:
+                    EmptyView()
+                }
+            } else {
+                Text("Checking iOS permission…")
+            }
+        } header: {
+            Text("Notifications").foregroundStyle(Color.supportingText)
         }
     }
 
     private var exportSection: some View {
-        Section("Export") {
-            Button("Export JSON") {
-                exportJSON()
+        Section {
+            if events.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("No events to export")
+                        .font(.headline)
+                    Text("Log an event in Today to enable export and sharing.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.supportingText)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("export-empty")
             }
-            .accessibilityIdentifier("export-json")
-            .disabled(records.isEmpty)
 
-            Button("Export CSV") {
-                exportCSV()
-            }
-            .accessibilityIdentifier("export-csv")
-            .disabled(records.isEmpty)
+            Group {
+                Button(action: exportJSON) {
+                    Label("Export JSON", systemImage: "doc.badge.arrow.up")
+                }
+                .accessibilityIdentifier("export-json")
 
-            ShareLink(
-                item: jsonShareURL(),
-                preview: SharePreview("FoldTracker JSON", image: Image(systemName: "doc"))
-            ) {
-                Label("Share JSON", systemImage: "square.and.arrow.up")
-            }
-            .disabled(records.isEmpty)
+                Button(action: exportCSV) {
+                    Label("Export CSV", systemImage: "doc.badge.arrow.up")
+                }
+                .accessibilityIdentifier("export-csv")
 
-            ShareLink(
-                item: csvShareURL(),
-                preview: SharePreview("FoldTracker CSV", image: Image(systemName: "tablecells"))
-            ) {
-                Label("Share CSV", systemImage: "square.and.arrow.up")
+                ShareLink(
+                    item: jsonShareURL(),
+                    preview: SharePreview("FoldTracker JSON", image: Image(systemName: "doc"))
+                ) {
+                    Label("Share JSON", systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("share-json")
+
+                ShareLink(
+                    item: csvShareURL(),
+                    preview: SharePreview("FoldTracker CSV", image: Image(systemName: "tablecells"))
+                ) {
+                    Label("Share CSV", systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("share-csv")
             }
-            .disabled(records.isEmpty)
+            .buttonStyle(ExportActionStyle())
+            .disabled(events.isEmpty)
+            .accessibilityHint(events.isEmpty ? "Log an event in Today first." : "")
+        } header: {
+            Text("Export").foregroundStyle(Color.supportingText)
         }
     }
 
@@ -161,9 +224,13 @@ struct SettingsView: View {
     }
 
     private func enableNotifications() async {
-        let granted = await GoalNotifier.requestAuthorization()
-        notificationStatus = await GoalNotifier.authorizationLabel()
-        if granted {
+        var status = await GoalNotifier.authorizationStatus()
+        if status == .notDetermined {
+            _ = await GoalNotifier.requestAuthorization()
+            status = await GoalNotifier.authorizationStatus()
+        }
+        permission = GoalAlertPermission(status)
+        if status == .authorized || status == .provisional || status == .ephemeral {
             GoalNotifier.evaluate(records: records)
         }
     }
@@ -202,6 +269,142 @@ struct SettingsView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? data.write(to: url, options: .atomic)
         return url
+    }
+}
+
+// Keep disabled actions readable without the form's additional dimming.
+private struct ExportActionStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? Color.accentColor : Color.primary.opacity(contrast == .increased ? 0.8 : 0.62))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+struct GoalAlertPermission {
+    enum Action { case request, settings }
+
+    let title: String
+    let action: Action?
+    private let enabledGuidance: String
+
+    init(_ status: UNAuthorizationStatus) {
+        switch status {
+        case .notDetermined:
+            title = "Not requested"
+            action = .request
+            enabledGuidance = "Allow notifications to get goal alerts."
+        case .denied:
+            title = "Blocked"
+            action = .settings
+            enabledGuidance = "Allow alerts in Settings → Apps → FoldTracker → Notifications."
+        case .authorized:
+            title = "Allowed"
+            action = nil
+            enabledGuidance = "You can get alerts when you reach a goal."
+        case .provisional:
+            title = "Allowed quietly"
+            action = .settings
+            enabledGuidance = "Goal alerts go to Notification Center without a sound or banner."
+        case .ephemeral:
+            title = "Allowed temporarily"
+            action = nil
+            enabledGuidance = "Goal alerts are available for a limited time."
+        @unknown default:
+            title = "Unknown"
+            action = .settings
+            enabledGuidance = "Check notification access in iOS Settings."
+        }
+    }
+
+    func guidance(alertsEnabled: Bool) -> String {
+        alertsEnabled ? enabledGuidance : "Goal alerts are off in FoldTracker."
+    }
+}
+
+private struct GoalStepper: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var valueWidth: CGFloat = 36
+    let type: FoldEventType
+    @Binding var value: Int
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                title
+                Spacer(minLength: 0)
+                controls
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                title
+                controls
+            }
+        }
+    }
+
+    @ViewBuilder private var title: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(type.title)
+            } else {
+                Label(type.title, systemImage: type.symbolName)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 8) {
+            stepButton(increase: false)
+            Text(value, format: .number)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .frame(minWidth: valueWidth)
+                .accessibilityLabel(type.title)
+                .accessibilityValue(Text(value, format: .number))
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: step(by: 1)
+                    case .decrement: step(by: -1)
+                    @unknown default: break
+                    }
+                }
+                .accessibilityIdentifier("goal-\(type.rawValue)")
+            stepButton(increase: true)
+        }
+    }
+
+    private func stepButton(increase: Bool) -> some View {
+        let delta = increase ? 1 : -1
+        return Button {
+            step(by: delta)
+        } label: {
+            Image(systemName: increase ? "plus" : "minus")
+                .font(.body.weight(.semibold))
+                .imageScale(.small)
+                .frame(width: max(48, symbolSize), height: max(44, symbolSize))
+                .background(Color(.tertiarySystemFill), in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+        .disabled(!DailyGoals.limitRange.contains(value + delta))
+        .accessibilityLabel(increase ? "Increase \(type.title) goal" : "Decrease \(type.title) goal")
+        .accessibilityValue(Text(value, format: .number))
+        .accessibilityIdentifier("goal-\(type.rawValue)-\(increase ? "Increment" : "Decrement")")
+    }
+
+    private func step(by delta: Int) {
+        let next = value + delta
+        if DailyGoals.limitRange.contains(next) {
+            value = next
+        }
     }
 }
 

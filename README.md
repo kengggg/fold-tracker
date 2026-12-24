@@ -155,11 +155,11 @@ Widgets read the shared App Group store and refresh after each logged event.
 
 ## Daily goals and notifications
 
-In **Settings**, set a daily goal for opens, closes, and unlocks. Turn on **Notify when a daily goal is reached**, then tap **Request notification permission**. FoldTracker posts a local notification the first time a count meets that day’s goal.
+In **Settings**, set a daily goal for opens, closes, and unlocks. Goal alerts require both **Daily goal alerts** in FoldTracker and iOS notification permission. If permission is pending, tap **Request permission** and allow notifications. If blocked, tap **Open iOS Settings**. If the main Settings screen opens, choose **Apps → FoldTracker → Notifications**, then turn on **Allow Notifications**. Turning off goal alerts in FoldTracker leaves your iOS permission unchanged. FoldTracker posts a local notification the first time a count meets that day’s goal.
 
 ## Export
 
-**Settings → Export** writes every event to JSON or CSV, either through the file exporter or the share sheet.
+Log at least one event to enable export and sharing. **Settings → Export** writes every event to JSON or CSV, either through the file exporter or the share sheet.
 
 JSON fields: `id`, `type`, `timestamp` (ISO-8601).  
 CSV columns: `id,type,timestamp`.
