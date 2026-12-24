@@ -81,14 +81,11 @@ struct FoldTrackerWidgetView: View {
     }
 
     private var smallHome: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Text("Today")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.8))
-            metric("Open", entry.snapshot.today.hingeOpen)
-            metric("Close", entry.snapshot.today.hingeClose)
-            metric("Unlock", entry.snapshot.today.deviceUnlock)
-            Spacer(minLength: 0)
+            metrics
             Text(entry.snapshot.isCurrentlyOpen ? "Hinge open" : "Hinge closed")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.75))
@@ -111,9 +108,7 @@ struct FoldTrackerWidgetView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 8) {
-                metric("Open", entry.snapshot.today.hingeOpen)
-                metric("Close", entry.snapshot.today.hingeClose)
-                metric("Unlock", entry.snapshot.today.deviceUnlock)
+                metrics
             }
         }
         .foregroundStyle(.white)
@@ -152,13 +147,25 @@ struct FoldTrackerWidgetView: View {
             .widgetAccentable()
     }
 
-    private func metric(_ title: String, _ value: Int) -> some View {
-        HStack {
-            Text(title)
-                .font(.caption)
-            Spacer()
-            Text("\(value)")
-                .font(.headline.monospacedDigit())
+    @ScaledMetric(relativeTo: .caption) private var metricIconWidth: CGFloat = 16
+
+    private var metrics: some View {
+        ForEach(FoldEventType.allCases) { type in
+            HStack(spacing: 4) {
+                Image(systemName: type.symbolName)
+                    .font(.caption.weight(.semibold))
+                    .frame(width: metricIconWidth)
+                    .accessibilityHidden(true)
+                Text(type.shortTitle)
+                    .font(.caption)
+                Spacer(minLength: 0)
+                Text("\(entry.snapshot.today.count(for: type))")
+                    .font(.headline.monospacedDigit())
+            }
+            .frame(maxHeight: .infinity)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .accessibilityElement(children: .combine)
         }
     }
 }

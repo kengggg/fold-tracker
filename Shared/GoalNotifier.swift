@@ -11,18 +11,8 @@ enum GoalNotifier {
         }
     }
 
-    static func authorizationLabel() async -> String {
-        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        switch status {
-        case .authorized, .provisional, .ephemeral:
-            return "Notifications allowed"
-        case .denied:
-            return "Notifications not allowed"
-        case .notDetermined:
-            return "Not requested"
-        @unknown default:
-            return "Notification status unknown"
-        }
+    static func authorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     static func evaluate(records: [FoldEventRecord], now: Date = .now, calendar: Calendar = .current) {

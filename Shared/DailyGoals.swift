@@ -6,6 +6,8 @@ struct DailyGoals: Codable, Equatable, Sendable {
     var deviceUnlock: Int
     var notificationsEnabled: Bool
 
+    static let limitRange = 1...999
+
     static let `default` = DailyGoals(
         hingeOpen: 40,
         hingeClose: 40,
@@ -22,7 +24,7 @@ struct DailyGoals: Codable, Equatable, Sendable {
     }
 
     mutating func setLimit(_ value: Int, for type: FoldEventType) {
-        let clamped = max(1, min(value, 999))
+        let clamped = min(max(value, Self.limitRange.lowerBound), Self.limitRange.upperBound)
         switch type {
         case .hingeOpen: hingeOpen = clamped
         case .hingeClose: hingeClose = clamped
