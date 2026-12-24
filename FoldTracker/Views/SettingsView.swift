@@ -348,8 +348,14 @@ private struct GoalStepper: View {
     }
 
     private var title: some View {
-        Label(type.title, systemImage: type.symbolName)
-            .accessibilityHidden(true)
+        // Measure the full title, independent of the form’s compact label column.
+        HStack(spacing: 8) {
+            Image(systemName: type.symbolName)
+                .foregroundStyle(.tint)
+                .frame(width: symbolSize)
+            Text(type.title)
+        }
+        .accessibilityHidden(true)
     }
 
     private var controls: some View {

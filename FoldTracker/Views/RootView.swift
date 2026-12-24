@@ -17,8 +17,17 @@ struct RootView: View {
     @State private var showLogControls = false
 
     var body: some View {
+        if #available(iOS 27.1, *) {
+            // Keep destination names visible and leave the full folded width for content.
+            tabs.toolbarVerticalBehavior(.disabled)
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selection) {
-            Tab("Today", systemImage: "sun.max.fill", value: AppTab.today) {
+            Tab("Today", systemImage: "house.fill", value: AppTab.today) {
                 TodayView(showLogControls: $showLogControls)
             }
             Tab("History", systemImage: "list.bullet.rectangle", value: AppTab.history) {
