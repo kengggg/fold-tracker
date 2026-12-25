@@ -17,8 +17,8 @@ struct TodayView: View {
         EventAnalytics.counts(for: records, on: .now)
     }
 
-    private var currentSession: OpenSession? {
-        EventAnalytics.openSessions(from: records).last(where: \.isOpen)
+    private var lastHinge: FoldEventType? {
+        events.first { $0.type != .deviceUnlock }?.type
     }
 
     var body: some View {
@@ -28,9 +28,6 @@ struct TodayView: View {
                     header
                     countGrid
                     logButtons.id("log-now")
-                    if let session = currentSession {
-                        openBanner(session)
-                    }
                     goalProgress
                 }
                 .scrollTargetLayout()
@@ -90,48 +87,77 @@ struct TodayView: View {
                 HStack(spacing: 10) { logActions }
                 VStack(spacing: 10) { logActions }
             }
-            Text("Shortcuts automations call Log Hinge Open, Log Hinge Close, and Log Unlock. These buttons write the same events.")
+            if let session = EventAnalytics.openSessions(from: records).last,
+               Calendar.current.isDateInToday(session.closedAt) {
+                completedSession(session)
+            }
+            Text(logGuidance)
                 .font(.subheadline)
                 .foregroundStyle(Color.supportingText)
+                .accessibilityIdentifier("log-guidance")
         }
         .padding()
         .groupedCard()
     }
 
+    private var logGuidance: String {
+        switch HingeState.shared.posture {
+        case .open:
+            lastHinge == .hingeOpen
+                ? "Open logged. Fold and log Close to see the duration."
+                : "The hinge is open. Log Open here or with Shortcuts."
+        case .closed:
+            lastHinge == .hingeClose
+                ? "Unfold to log Open."
+                : "The hinge is closed. Log Close here or with Shortcuts."
+        case .unknown:
+            lastHinge == .hingeOpen
+                ? "Open logged. Log Close to see the duration."
+                : "Log Open and then Close here or with Shortcuts to see the duration."
+        }
+    }
+
     private var logActions: some View {
         ForEach(FoldEventType.allCases) { type in
+            let disabled = HingeState.shared.rejection(for: type, after: lastHinge) != nil
             Button {
                 log(type)
             } label: {
                 Label(type.shortTitle, systemImage: type.symbolName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(.systemBackground))
+                    .foregroundStyle(disabled ? Color.primary : Color(.systemBackground))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
             }
             .buttonStyle(.borderedProminent)
             .tint(type.cardTint)
+            .disabled(disabled)
             .accessibilityIdentifier("log-\(type.rawValue)")
         }
     }
 
-    private func openBanner(_ session: OpenSession) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            HStack {
-                Image(systemName: "timer")
-                    .foregroundStyle(FoldEventType.hingeOpen.cardTint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Currently open")
-                        .font(.headline)
-                    Text("Opened at \(Formatters.time.string(from: session.openedAt)) · \(Formatters.duration(session.duration(now: context.date)))")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.supportingText)
+    private func completedSession(_ session: OpenSession) -> some View {
+        let title = Text("Last completed session").font(.subheadline.weight(.medium))
+        let elapsed = Text(Formatters.duration(session.duration)).font(.headline.monospacedDigit())
+        return VStack(alignment: .leading, spacing: 2) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    title
+                    Spacer()
+                    elapsed
                 }
-                Spacer()
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    elapsed
+                }
             }
-            .padding()
-            .groupedCard()
+            Text("Closed at \(session.closedAt, style: .time)")
+                .font(.footnote)
+                .foregroundStyle(Color.supportingText)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("last-completed-session")
     }
 
     private var goalProgress: some View {

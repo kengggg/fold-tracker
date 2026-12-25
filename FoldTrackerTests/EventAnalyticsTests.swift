@@ -34,11 +34,8 @@ struct EventAnalyticsTests {
         ]
 
         let sessions = EventAnalytics.openSessions(from: records)
-        #expect(sessions.count == 3)
-        #expect(sessions[0].duration() == 90)
-        #expect(sessions[1].duration() == 60)
-        #expect(sessions[2].isOpen)
-        #expect(sessions[2].openedAt == start.addingTimeInterval(400))
+        #expect(sessions.map(\.duration) == [90, 60])
+        #expect(sessions.map(\.id) == [records[0].id, records[3].id])
     }
 
     @Test func ignoresCloseWithoutOpen() {
@@ -50,7 +47,7 @@ struct EventAnalyticsTests {
         ]
         let sessions = EventAnalytics.openSessions(from: records)
         #expect(sessions.count == 1)
-        #expect(sessions[0].duration() == 30)
+        #expect(sessions.first?.duration == 30)
     }
 }
 
@@ -133,7 +130,7 @@ struct ChartDataTests {
             let data = ChartData(records: records, days: days, now: now)
             #expect(data.dailyTotals.count == days)
             #expect(data.dailyTotals.map(\.total).reduce(0, +) == records.count)
-            #expect(data.sessions.map(\.isOpen) == (open ? [true] : []))
+            #expect(data.sessions.isEmpty)
             #expect(data.completedCount == 0)
             #expect(data.average == nil)
             #expect(data.longest == nil)
@@ -165,10 +162,103 @@ struct ChartDataTests {
         records.append(FoldEventRecord(type: .hingeOpen, timestamp: now))
         for (days, count, average, longest) in [(7, 2, 30.0, 60.0), (14, 3, 80.0, 180.0), (30, 4, 150.0, 360.0)] {
             let data = ChartData(records: records, days: days, now: now, calendar: calendar)
-            #expect(data.sessions.count == count + 1)
+            #expect(data.sessions.count == count)
             #expect(data.completedCount == count)
             #expect(data.average == average)
             #expect(data.longest == longest)
         }
+    }
+
+    @Test func durationNeedsBothEventsAndBelongsToOpeningDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: now)
+        let open = FoldEventRecord(type: .hingeOpen, timestamp: midnight.addingTimeInterval(-30))
+        let unlock = FoldEventRecord(type: .deviceUnlock, timestamp: midnight)
+        let close = FoldEventRecord(type: .hingeClose, timestamp: midnight.addingTimeInterval(60))
+        let incomplete = ChartData(records: [open, unlock], days: 7, now: now, calendar: calendar)
+        #expect(incomplete.sessions.isEmpty)
+        #expect(incomplete.average == nil)
+        let records = [close, unlock, open]
+        let completed = ChartData(records: records, days: 7, now: now, calendar: calendar)
+        #expect(completed.sessions.map(\.duration) == [90])
+        #expect(completed.average == 90)
+        #expect(completed.longest == 90)
+        #expect(completed.dailyTotals.suffix(2).map(\.total) == [1, 2])
+        #expect(ChartData(records: records, days: 1, now: now, calendar: calendar).sessions.isEmpty)
+    }
+}
+
+@MainActor
+struct HingeLoggingTests {
+    @Test func knownPostureBlocksMismatchesWithoutSynthesizingEvents() throws {
+        let store = try Persistence.makeContainer(inMemory: true)
+        let hinge = HingeState()
+        hinge.posture = .closed
+        #expect(throws: HingeLogError.closed) {
+            try EventStore.append(.hingeOpen, container: store, hinge: hinge)
+        }
+        hinge.posture = .open
+        #expect(throws: HingeLogError.open) {
+            try EventStore.append(.hingeClose, container: store, hinge: hinge)
+        }
+        #expect(try EventStore.fetchRecords(from: store).isEmpty)
+        try EventStore.append(.hingeOpen, container: store, hinge: hinge)
+        hinge.posture = .closed
+        let records = try EventStore.fetchRecords(from: store)
+        #expect(records.map(\.type) == [.hingeOpen])
+        #expect(EventAnalytics.openSessions(from: records).isEmpty)
+        try EventStore.append(.hingeClose, container: store, hinge: hinge)
+        #expect(try EventStore.fetchRecords(from: store).map(\.type) == [.hingeOpen, .hingeClose])
+    }
+
+    @Test func backgroundLogsPairAcrossRelaunchAndDeduplicateAcrossUnlocks() throws {
+        let store = try Persistence.makeContainer(inMemory: true)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let hinge = HingeState()
+        hinge.posture = .open
+        try EventStore.append(.hingeOpen, timestamp: start, container: store, hinge: hinge)
+        let relaunched = HingeState()
+        func log(_ type: FoldEventType, _ seconds: TimeInterval) throws -> Bool {
+            try EventStore.append(type, timestamp: start.addingTimeInterval(seconds), container: store, hinge: relaunched)
+        }
+        #expect(try log(.deviceUnlock, 3))
+        #expect(try log(.deviceUnlock, 6))
+        #expect(try !log(.hingeOpen, 10))
+        #expect(try log(.hingeClose, 90))
+        #expect(try !log(.hingeClose, 95))
+        #expect(try log(.hingeOpen, 100))
+        let records = try EventStore.fetchRecords(from: store)
+        #expect(records.map(\.type) == [.hingeOpen, .deviceUnlock, .deviceUnlock, .hingeClose, .hingeOpen])
+        #expect(EventAnalytics.openSessions(from: records).map(\.duration) == [90])
+    }
+
+    @Test func initialCloseIsCountedAndClockRollbackCannotReorderHingeEvents() throws {
+        let store = try Persistence.makeContainer(inMemory: true)
+        let hinge = HingeState()
+        let start = Date.now
+        try EventStore.append(.hingeClose, timestamp: start, container: store, hinge: hinge)
+        #expect(throws: HingeLogError.clock) {
+            try EventStore.append(.hingeOpen, timestamp: start.addingTimeInterval(-1), container: store, hinge: hinge)
+        }
+        let records = try EventStore.fetchRecords(from: store)
+        #expect(records.map(\.type) == [.hingeClose])
+        #expect(EventAnalytics.openSessions(from: records).isEmpty)
+    }
+
+    @Test func widgetLabelsOnlyDescribeRecordedEvents() throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var records: [FoldEventRecord] = []
+        func caption(after type: FoldEventType) -> String {
+            records.append(FoldEventRecord(type: type, timestamp: .now))
+            WidgetSnapshotStore.refresh(from: records, to: defaults)
+            return WidgetSnapshotStore.load(from: defaults).hingeCaption
+        }
+        #expect(caption(after: .deviceUnlock) == "No hinge log")
+        #expect(caption(after: .hingeOpen) == "Last logged open")
+        #expect(caption(after: .deviceUnlock) == "Last logged open")
+        #expect(caption(after: .hingeClose) == "Last logged closed")
     }
 }

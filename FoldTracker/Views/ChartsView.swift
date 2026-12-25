@@ -95,20 +95,17 @@ struct ChartsView: View {
             Text("Open durations")
                 .font(.headline)
             if sessions.isEmpty {
-                Text("No sessions started in this range.")
-                Text("Log a hinge open and a hinge close to measure duration.")
+                Text("No completed sessions in this range.")
+                Text("A duration appears after you log Open and then Close. It’s shown on the day you logged Open.")
                     .font(.subheadline)
                     .foregroundStyle(Color.supportingText)
             } else {
-                let seconds = sessions.map { $0.duration() }
+                let seconds = sessions.map(\.duration)
                 Group {
                     if seconds.contains(0) {
                         Text("Sessions are shown in opening order. Dots mark 0s. Time gaps are omitted.")
                     } else {
                         Text("One bar per session in opening order. Time gaps are omitted.")
-                    }
-                    if sessions.contains(where: \.isOpen) {
-                        Text("The latest session is still open and is excluded from the summary.")
                     }
                 }
                 .font(.subheadline)
@@ -121,7 +118,7 @@ struct ChartsView: View {
                 ) { index, width in
                     let session = sessions[index]
                     durationMark(index: index, seconds: seconds[index], width: width)
-                        .foregroundStyle(session.isOpen ? Color.orange : FoldEventType.hingeOpen.cardTint)
+                        .foregroundStyle(FoldEventType.hingeOpen.cardTint)
                         .accessibilityLabel("Opened \(session.openedAt.formatted(date: .abbreviated, time: .standard))")
                         .accessibilityValue(Formatters.duration(seconds[index]))
                 }
@@ -178,7 +175,7 @@ struct ChartsView: View {
 struct ChartData {
     let dailyTotals: [DayCount]
     let sessions: [OpenSession]
-    let completedCount: Int
+    var completedCount: Int { sessions.count }
     let average: TimeInterval?
     let longest: TimeInterval?
 
@@ -191,10 +188,9 @@ struct ChartData {
         } else {
             sessions = []
         }
-        let completed = sessions.filter { !$0.isOpen }.map { $0.duration() }
-        completedCount = completed.count
-        average = completed.isEmpty ? nil : completed.reduce(0, +) / Double(completed.count)
-        longest = completed.max()
+        let durations = sessions.map(\.duration)
+        average = durations.isEmpty ? nil : durations.reduce(0, +) / Double(durations.count)
+        longest = durations.max()
     }
 }
 

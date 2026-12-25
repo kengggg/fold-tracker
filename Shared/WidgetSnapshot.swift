@@ -3,15 +3,21 @@ import Foundation
 struct WidgetSnapshot: Codable, Equatable, Sendable {
     var generatedAt: Date
     var today: DayCount
-    var isCurrentlyOpen: Bool
-    var currentOpenStartedAt: Date?
+    var lastHinge: FoldEventType?
     var goals: DailyGoals
+
+    var hingeCaption: String {
+        switch lastHinge {
+        case .hingeOpen: "Last logged open"
+        case .hingeClose: "Last logged closed"
+        default: "No hinge log"
+        }
+    }
 
     static let empty = WidgetSnapshot(
         generatedAt: .distantPast,
         today: DayCount(day: Calendar.current.startOfDay(for: .now), hingeOpen: 0, hingeClose: 0, deviceUnlock: 0),
-        isCurrentlyOpen: false,
-        currentOpenStartedAt: nil,
+        lastHinge: nil,
         goals: .default
     )
 }
@@ -31,17 +37,16 @@ enum WidgetSnapshotStore {
         return snapshot
     }
 
-    static func refresh(from records: [FoldEventRecord], now: Date = .now) {
+    static func refresh(from records: [FoldEventRecord], now: Date = .now, to defaults: UserDefaults = AppGroup.defaults) {
         let today = EventAnalytics.counts(for: records, on: now)
-        let sessions = EventAnalytics.openSessions(from: records)
-        let current = sessions.last(where: \.isOpen)
+        // The event store and EventAnalytics.records both return chronological records.
+        let lastHinge = records.last { $0.type != .deviceUnlock }
         let snapshot = WidgetSnapshot(
             generatedAt: now,
             today: today,
-            isCurrentlyOpen: current != nil,
-            currentOpenStartedAt: current?.openedAt,
+            lastHinge: lastHinge?.type,
             goals: DailyGoalsStore.load()
         )
-        save(snapshot)
+        save(snapshot, to: defaults)
     }
 }

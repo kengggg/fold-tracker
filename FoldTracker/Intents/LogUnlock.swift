@@ -8,7 +8,7 @@ struct LogUnlock: AppIntent {
     static let isDiscoverable = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try EventStore.append(.deviceUnlock)
+        try await EventStore.append(.deviceUnlock)
         return .result(dialog: "Logged unlock.")
     }
 }

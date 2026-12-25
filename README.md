@@ -2,7 +2,7 @@
 
 FoldTracker is an iPhone-only iOS 27 SwiftUI app that logs foldable hinge opens, hinge closes, and device unlocks. Events are stored with SwiftData, surfaced in the app and in Home Screen / Lock Screen widgets, and can be exported as JSON or CSV.
 
-The hinge automations require **iPhone Duo** running **iOS 27.2 or later**. Other iPhones can still log events from the app, widgets, and the FoldTracker Shortcuts actions.
+The hinge automations require **iPhone Duo** running **iOS 27.2 or later**. Other iPhones can still log events from the app and the FoldTracker Shortcuts actions.
 
 ## Requirements
 
@@ -43,9 +43,17 @@ Each SwiftData `FoldEvent` has:
 
 The app, App Intents, and widget share the store through the App Group `group.com.foldtracker.app`.
 
+## Open durations
+
+Log **Open** and then **Close** in Today or with Shortcuts. FoldTracker subtracts the two event timestamps, even if the app was closed or the date changed in between. Simply folding or unfolding the phone does not create an event unless you set up an automation.
+
+- Today shows the most recent session completed today. Charts groups completed sessions by the day of the Open. An unmatched event counts toward daily totals and appears in History without a duration.
+- Repeating the same hinge event has no effect, even across Unlock events. If existing history contains repeated Opens, the first Open pairs with the next Close. A missed Close can therefore make a later duration longer than the actual time open.
+- When a hinge reading is available, FoldTracker accepts Open only while partially or fully open, and Close only while closed. Without a reading, including when running in the background, it uses the event you supply. Use separate Opened and Closed triggers so the logged direction is correct.
+
 ## App Intents
 
-These actions append one event each and are available in Shortcuts after FoldTracker is installed:
+These actions are available in Shortcuts after FoldTracker is installed.
 
 | Action | Event |
 | --- | --- |
@@ -151,7 +159,7 @@ Add **FoldTracker** from the widget gallery:
 - Home Screen: small and medium
 - Lock Screen: circular, rectangular, and inline
 
-Widgets read the shared App Group store and refresh after each logged event.
+Widgets read the shared App Group store and refresh after each logged event. The Home Screen widgets show the last logged hinge event, which may differ from the current phone position.
 
 ## Daily goals and notifications
 

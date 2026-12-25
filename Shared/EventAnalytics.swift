@@ -19,15 +19,11 @@ struct DayCount: Identifiable, Hashable, Codable, Sendable {
 }
 
 struct OpenSession: Identifiable, Hashable, Sendable {
-    var id: UUID
-    var openedAt: Date
-    var closedAt: Date?
+    let id: UUID
+    let openedAt: Date
+    let closedAt: Date
 
-    var isOpen: Bool { closedAt == nil }
-
-    func duration(now: Date = .now) -> TimeInterval {
-        (closedAt ?? now).timeIntervalSince(openedAt)
-    }
+    var duration: TimeInterval { closedAt.timeIntervalSince(openedAt) }
 }
 
 enum EventAnalytics {
@@ -63,9 +59,8 @@ enum EventAnalytics {
         }
     }
 
-    /// Pairs each hinge open with the next hinge close. Extra opens while already
-    /// open are ignored. A close without a matching open is ignored. An unmatched
-    /// trailing open stays open.
+    /// Pair the first Open with the next Close, ignoring legacy repeats and
+    /// Unlock events. Unpaired records only contribute to event counts.
     static func openSessions(from records: [FoldEventRecord]) -> [OpenSession] {
         let hinges = records
             .filter { $0.type == .hingeOpen || $0.type == .hingeClose }
@@ -90,10 +85,6 @@ enum EventAnalytics {
             case .deviceUnlock:
                 break
             }
-        }
-
-        if let open = pendingOpen {
-            sessions.append(OpenSession(id: open.id, openedAt: open.timestamp, closedAt: nil))
         }
 
         return sessions

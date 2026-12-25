@@ -86,7 +86,7 @@ struct FoldTrackerWidgetView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.8))
             metrics
-            Text(entry.snapshot.isCurrentlyOpen ? "Hinge open" : "Hinge closed")
+            Text(entry.snapshot.hingeCaption)
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.75))
         }
@@ -98,7 +98,7 @@ struct FoldTrackerWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("FoldTracker")
                     .font(.headline)
-                Text(entry.snapshot.isCurrentlyOpen ? "Currently open" : "Currently closed")
+                Text(entry.snapshot.hingeCaption)
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.8))
                 Spacer()
@@ -174,8 +174,7 @@ private extension WidgetSnapshot {
     static let placeholder = WidgetSnapshot(
         generatedAt: .now,
         today: DayCount(day: Calendar.current.startOfDay(for: .now), hingeOpen: 6, hingeClose: 5, deviceUnlock: 11),
-        isCurrentlyOpen: true,
-        currentOpenStartedAt: .now.addingTimeInterval(-480),
+        lastHinge: .hingeOpen,
         goals: .default
     )
 }

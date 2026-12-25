@@ -8,7 +8,7 @@ struct LogHingeOpen: AppIntent {
     static let isDiscoverable = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try EventStore.append(.hingeOpen)
-        return .result(dialog: "Logged hinge open.")
+        let logged = try await EventStore.append(.hingeOpen)
+        return .result(dialog: logged ? "Logged hinge open." : "Open was already logged.")
     }
 }

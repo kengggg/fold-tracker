@@ -27,9 +27,34 @@ struct FoldTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView().modifier(HingeObservation())
         }
         .modelContainer(container)
+    }
+}
+
+private struct HingeObservation: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, *) {
+            content
+                .onHingeChange(isEnabled: phase == .active) { _, update in
+                    let posture: HingeState.Posture
+                    switch phase == .active ? update.hinge?.status : nil {
+                    case .closed: posture = .closed
+                    case .partiallyOpen, .fullyOpen: posture = .open
+                    default: posture = .unknown
+                    }
+                    HingeState.shared.posture = posture
+                }
+                .onChange(of: phase) { _, phase in
+                    if phase != .active { HingeState.shared.posture = .unknown }
+                }
+                .onDisappear { HingeState.shared.posture = .unknown }
+        } else {
+            content
+        }
     }
 }
 
